@@ -1,5 +1,7 @@
 # singing-coach-ai
 
+**Live site:** [https://gerardrecinto.github.io/singing-coach-ai/](https://gerardrecinto.github.io/singing-coach-ai/)
+
 ![Singing Coach AI logo](docs/assets/logo.svg)
 
 Feed it a recording of yourself singing, get back actual coaching feedback: not just numbers.
