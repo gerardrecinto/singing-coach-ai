@@ -14,6 +14,7 @@ AUDIO_EXTENSIONS = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".wma"}
 def extract_audio_from_video(video_path: str) -> str:
     tmp = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
     tmp.close()
+    extraction_succeeded = False
     try:
         subprocess.run(
             [
@@ -25,10 +26,13 @@ def extract_audio_from_video(video_path: str) -> str:
             check=True,
             capture_output=True,
         )
+        extraction_succeeded = True
     except subprocess.CalledProcessError as e:
-        os.unlink(tmp.name)
         stderr = e.stderr.decode(errors="replace").strip() if e.stderr else ""
         raise ValueError(f"ffmpeg failed to extract audio from {video_path}: {stderr or 'unknown error'}")
+    finally:
+        if not extraction_succeeded and os.path.exists(tmp.name):
+            os.unlink(tmp.name)
     return tmp.name
 
 
