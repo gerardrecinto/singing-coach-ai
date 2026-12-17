@@ -1,4 +1,4 @@
 anthropic>=2.18.0
 librosa>=0.10.0
-numpy>=1.24.0
+numpy>=2.5.5
 soundfile>=0.12.0
