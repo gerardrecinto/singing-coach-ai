@@ -3,7 +3,58 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import numpy as np
+
 import analyze
+
+SR = 22050
+
+
+def steady_tone(hz=440.0, seconds=3):
+    t = np.arange(int(seconds * SR)) / SR
+    return 0.5 * np.sin(2 * np.pi * hz * t)
+
+
+def wobbling_tone(hz=440.0, seconds=3, depth=0.06, rate=5.0):
+    # vibrato: the frequency swings +/- depth around hz, rate times a second
+    t = np.arange(int(seconds * SR)) / SR
+    freq = hz * (1 + depth * np.sin(2 * np.pi * rate * t))
+    return 0.5 * np.sin(2 * np.pi * np.cumsum(freq) / SR)
+
+
+def click_track(bpm, seconds=8):
+    y = np.zeros(int(seconds * SR))
+    step = int(SR * 60 / bpm)
+    burst = int(0.02 * SR)
+    noise = np.random.RandomState(0).randn(burst)
+    for i in range(0, len(y) - burst, step):
+        y[i:i + burst] += np.hanning(burst) * noise
+    return y
+
+
+class PitchTests(unittest.TestCase):
+    def test_steady_a440_reads_as_a4_and_stable(self):
+        result = analyze.analyze_pitch(steady_tone(), SR)
+        self.assertEqual(result["mean_note"], "A4")
+        self.assertAlmostEqual(result["mean_hz"], 440.0, delta=2.0)
+        self.assertGreater(result["stability_score"], 0.95)
+
+    def test_wobbling_tone_scores_lower_than_steady(self):
+        steady = analyze.analyze_pitch(steady_tone(), SR)
+        wobble = analyze.analyze_pitch(wobbling_tone(), SR)
+        self.assertLess(wobble["stability_score"], steady["stability_score"])
+        self.assertGreater(wobble["std_hz"], steady["std_hz"])
+
+    def test_silence_has_no_pitch(self):
+        result = analyze.analyze_pitch(np.zeros(3 * SR), SR)
+        self.assertIsNone(result["mean_hz"])
+        self.assertEqual(result["voiced_frames_pct"], 0.0)
+
+
+class RhythmTests(unittest.TestCase):
+    def test_120_bpm_click_track_lands_near_120(self):
+        result = analyze.analyze_rhythm(click_track(120), SR)
+        self.assertAlmostEqual(result["tempo_bpm"], 120.0, delta=8.0)
 
 
 class ExtractAudioFromVideoTests(unittest.TestCase):
