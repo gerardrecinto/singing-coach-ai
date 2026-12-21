@@ -1,15 +1,19 @@
 import json
-import anthropic
+import urllib.request
+
+PROVIDERS = {
+    "anthropic": {"env": "ANTHROPIC_API_KEY", "model": "claude-opus-4-7"},
+    "openai": {"env": "OPENAI_API_KEY", "model": "gpt-4o", "url": "https://api.openai.com/v1/chat/completions"},
+    "ollama": {"env": None, "model": "llama3.1", "url": "http://localhost:11434/v1/chat/completions"},
+}
 
 
-def generate_feedback(analysis: dict, api_key: str) -> str:
-    client = anthropic.Anthropic(api_key=api_key)
-
+def build_prompt(analysis: dict) -> str:
     pitch = analysis.get("pitch", {})
     rhythm = analysis.get("rhythm", {})
     dynamics = analysis.get("dynamics", {})
 
-    prompt = f"""You are an experienced vocal coach. A student recorded themselves singing and I ran it through audio analysis. Give them honest, specific feedback they can act on.
+    return f"""You are an experienced vocal coach. A student recorded themselves singing and I ran it through audio analysis. Give them honest, specific feedback they can act on.
 
 Recording: {analysis.get("file", "unknown")} — {analysis.get("duration_seconds", 0)} seconds
 
@@ -31,13 +35,27 @@ Dynamics:
 
 Give feedback in plain sections: Pitch, Rhythm, Dynamics, and 2-3 specific things to practice. Be direct. Skip the encouragement filler."""
 
-    message = client.messages.create(
-        model="claude-opus-4-7",
-        max_tokens=800,
-        messages=[{"role": "user", "content": prompt}],
-    )
 
-    return message.content[0].text
+def generate_feedback(analysis: dict, api_key: str = None, provider: str = "anthropic", model: str = None) -> str:
+    prompt = build_prompt(analysis)
+    cfg = PROVIDERS[provider]
+    model = model or cfg["model"]
+    if provider == "anthropic":
+        import anthropic
+
+        client = anthropic.Anthropic(api_key=api_key)
+        message = client.messages.create(model=model, max_tokens=800, messages=[{"role": "user", "content": prompt}])
+        return message.content[0].text
+    return _openai_compatible(cfg["url"], model, prompt, api_key)
+
+
+def _openai_compatible(url: str, model: str, prompt: str, api_key: str = None) -> str:
+    body = json.dumps({"model": model, "max_tokens": 800, "messages": [{"role": "user", "content": prompt}]}).encode()
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    with urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=120) as r:
+        return json.load(r)["choices"][0]["message"]["content"]
 
 
 def print_raw_analysis(analysis: dict) -> None:

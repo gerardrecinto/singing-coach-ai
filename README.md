@@ -76,6 +76,12 @@ apt install ffmpeg         # Ubuntu/Debian
 export ANTHROPIC_API_KEY=sk-ant-...
 ```
 
+Other providers: `--provider openai` reads `OPENAI_API_KEY`. `--provider ollama` runs against a local Ollama at localhost:11434, needs no key, and nothing leaves your machine. Use `--model` to pick a model.
+
+```bash
+python singing_coach.py take.wav --provider ollama --model llama3.1
+```
+
 ---
 
 ## Usage
