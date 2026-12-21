@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from analyze import analyze_audio
-from feedback import generate_feedback, print_raw_analysis
+from feedback import PROVIDERS, generate_feedback, print_raw_analysis
 
 
 def main():
@@ -20,9 +20,15 @@ def main():
         help="Print raw analysis numbers only, skip Claude feedback",
     )
     parser.add_argument(
+        "--provider",
+        choices=sorted(PROVIDERS),
+        default="anthropic",
+        help="Who writes the feedback: anthropic (default), openai, or ollama (local, no key)",
+    )
+    parser.add_argument("--model", help="Model name, defaults to a sensible one per provider")
+    parser.add_argument(
         "--api-key",
-        default=os.environ.get("ANTHROPIC_API_KEY"),
-        help="Anthropic API key (defaults to ANTHROPIC_API_KEY env var)",
+        help="API key, defaults to the provider's env var (ANTHROPIC_API_KEY, OPENAI_API_KEY)",
     )
     args = parser.parse_args()
 
@@ -46,9 +52,11 @@ def main():
         print_raw_analysis(analysis)
         return
 
-    if not args.api_key:
+    env = PROVIDERS[args.provider]["env"]
+    api_key = args.api_key or (os.environ.get(env) if env else None)
+    if env and not api_key:
         print(
-            "No ANTHROPIC_API_KEY found. Set it as an env var or pass --api-key.\n"
+            f"No {env} found. Set it as an env var or pass --api-key.\n"
             "To get just the raw numbers, use --no-ai.",
             file=sys.stderr,
         )
@@ -57,7 +65,7 @@ def main():
     print("Generating feedback...\n")
 
     try:
-        feedback = generate_feedback(analysis, api_key=args.api_key)
+        feedback = generate_feedback(analysis, api_key=api_key, provider=args.provider, model=args.model)
         print(feedback)
     except Exception as e:
         print(f"Feedback generation failed: {e}", file=sys.stderr)
