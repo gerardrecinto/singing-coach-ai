@@ -36,6 +36,38 @@ def extract_audio_from_video(video_path: str) -> str:
     return tmp.name
 
 
+def _smooth(midi: np.ndarray, width: int) -> np.ndarray:
+    # average over ~180 ms so normal vibrato is not counted as wobble (gaps stay gaps)
+    half = width // 2
+    out = np.full(len(midi), np.nan)
+    for i in np.flatnonzero(~np.isnan(midi)):
+        lo, hi = i, i + 1
+        while lo > 0 and i - lo < half and not np.isnan(midi[lo - 1]):
+            lo -= 1
+        while hi < len(midi) and hi - i <= half and not np.isnan(midi[hi]):
+            hi += 1
+        out[i] = midi[lo:hi].mean()
+    return out
+
+
+def held_notes(midi: np.ndarray, frame_sec: float) -> list:
+    """Split a pitch track (MIDI numbers, NaN when unvoiced) into held notes.
+
+    Scoring each note on its own means singing a melody is not counted as wobble.
+    """
+    minimum = round(0.25 / frame_sec)
+    trim = round(0.07 / frame_sec)
+    notes, cur = [], []
+    for m in list(_smooth(midi, round(0.18 / frame_sec))) + [np.nan]:
+        if np.isnan(m) or (cur and abs(m - np.median(cur)) > 0.6):
+            if len(cur) >= minimum:
+                notes.append(np.array(cur[trim:len(cur) - trim]))
+            cur = []
+        if not np.isnan(m):
+            cur.append(m)
+    return notes
+
+
 def analyze_pitch(y: np.ndarray, sr: int) -> dict:
     f0, voiced_flag, _ = librosa.pyin(
         y,
@@ -45,31 +77,37 @@ def analyze_pitch(y: np.ndarray, sr: int) -> dict:
     )
 
     voiced_f0 = f0[voiced_flag]
+    voiced_pct = round(float(len(voiced_f0) / len(f0) * 100), 1)
+    midi = np.where(voiced_flag, librosa.hz_to_midi(np.where(voiced_flag, f0, 440.0)), np.nan)
+    notes = held_notes(midi, 512 / sr)
 
-    if len(voiced_f0) == 0:
+    if not notes:
         return {
-            "voiced_frames_pct": 0.0,
+            "voiced_frames_pct": voiced_pct,
             "mean_hz": None,
             "mean_note": None,
             "std_hz": None,
             "pitch_range_semitones": None,
             "stability_score": None,
+            "off_pitch_cents": None,
         }
 
     mean_hz = float(np.mean(voiced_f0))
-    std_hz = float(np.std(voiced_f0))
-    midi_notes = librosa.hz_to_midi(voiced_f0)
-    pitch_range = float(np.max(midi_notes) - np.min(midi_notes))
-    # 1.0 = perfectly locked in, drops toward 0 as wobble increases
-    stability = max(0.0, 1.0 - (std_hz / mean_hz))
+    lengths = [len(n) for n in notes]
+    centers = [float(np.median(n)) for n in notes]
+    wobble_cents = float(np.average([np.std(n) * 100 for n in notes], weights=lengths))
+    off_cents = float(np.average([abs(c - round(c)) * 100 for c in centers], weights=lengths))
+    # 1.0 = perfectly locked in, loses 0.01 for every cent of wobble inside a note
+    stability = max(0.0, 1.0 - wobble_cents / 100)
 
     return {
-        "voiced_frames_pct": round(float(len(voiced_f0) / len(f0) * 100), 1),
+        "voiced_frames_pct": voiced_pct,
         "mean_hz": round(mean_hz, 2),
         "mean_note": librosa.hz_to_note(mean_hz),
-        "std_hz": round(std_hz, 2),
-        "pitch_range_semitones": round(pitch_range, 1),
+        "std_hz": round(mean_hz * (2 ** (wobble_cents / 1200) - 1), 2),
+        "pitch_range_semitones": round(max(centers) - min(centers), 1),
         "stability_score": round(stability, 3),
+        "off_pitch_cents": round(off_cents, 1),
     }
 
 
@@ -99,14 +137,16 @@ def analyze_rhythm(y: np.ndarray, sr: int) -> dict:
 
 def analyze_dynamics(y: np.ndarray, sr: int) -> dict:
     rms = librosa.feature.rms(y=y)[0]
-    db = librosa.amplitude_to_db(rms)
+    db = librosa.amplitude_to_db(rms, top_db=None)
+    peak = float(np.max(db))
+    loud = db[db > peak - 35]  # ignore silence between phrases
 
     return {
-        "mean_db": round(float(np.mean(db)), 1),
-        "peak_db": round(float(np.max(db)), 1),
-        "dynamic_range_db": round(float(np.max(db) - np.min(db)), 1),
+        "mean_db": round(float(np.mean(loud)), 1),
+        "peak_db": round(peak, 1),
+        "dynamic_range_db": round(peak - float(np.min(loud)), 1),
         # closer to 1 means very flat/consistent; lower means more expression/variation
-        "consistency_score": round(max(0.0, 1.0 - float(np.std(db)) / 40.0), 3),
+        "consistency_score": round(max(0.0, 1.0 - float(np.std(loud)) / 20.0), 3),
     }
 
 

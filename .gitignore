@@ -13,3 +13,4 @@ venv/
 *.mov
 *.flac
 *.m4a
+_site/

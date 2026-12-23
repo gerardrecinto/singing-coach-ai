@@ -3,300 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>singing-coach-ai: numbers from your voice, then coaching</title>
-<meta name="description" content="See the exact coaching prompt singing-coach-ai builds from a pitch, rhythm and dynamics report. The real feedback code runs in your browser with the API call stubbed out.">
-<meta property="og:title" content="singing-coach-ai">
-<meta property="og:description" content="See the exact coaching prompt singing-coach-ai builds from a pitch, rhythm and dynamics report. The real feedback code runs in your browser with the API call stubbed out.">
+<title>Singing Coach AI: sing one take, find the note that slips</title>
+<meta name="description" content="Free pitch coach in your browser. Sing a drill, see your pitch live, get a score and what to practice next. Your voice never leaves your device.">
+<meta property="og:title" content="Singing Coach AI">
+<meta property="og:description" content="Sing one take and find the note that slips. Runs in your browser, nothing uploaded.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238b5cf6'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
-<style>
-
-:root{--bg:#f8fafc;--panel:#fff;--panel2:#f1f5f9;--line:#e2e8f0;--fg:#0f172a;--mute:#475569;--brand:#6d28d9;--brand-bg:#ede9fe;--ok:#047857;--ok-bg:#d1fae5;--err:#b91c1c;--err-bg:#fee2e2;--code:#0b1220;--code-fg:#e2e8f0}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#070d1a;--panel:#0d1526;--panel2:#111c33;--line:#1e2b47;--fg:#e8eefc;--mute:#9fb0cc;--brand:#a78bfa;--brand-bg:#2a1659;--ok:#34d399;--ok-bg:#06382b;--err:#fca5a5;--err-bg:#3b1212}}
-:root[data-theme=dark]{--bg:#070d1a;--panel:#0d1526;--panel2:#111c33;--line:#1e2b47;--fg:#e8eefc;--mute:#9fb0cc;--brand:#a78bfa;--brand-bg:#2a1659;--ok:#34d399;--ok-bg:#06382b;--err:#fca5a5;--err-bg:#3b1212}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--brand)}
-code,pre,textarea,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:12px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg);text-decoration:none}
-.logo i{width:22px;height:22px;border-radius:6px;background:#8b5cf6;display:inline-block}
-nav .links{display:flex;gap:18px;align-items:center;font-size:14px}
-nav .links a{color:var(--mute);text-decoration:none}
-nav .links a:hover{color:var(--fg)}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--panel);cursor:pointer;font-size:15px}
-.btn.primary{background:#8b5cf6;border-color:#8b5cf6;color:#1a0b3d}
-.btn.primary:hover{background:#a78bfa}
-.btn:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
-.hero{padding:72px 0 40px;text-align:center}
-.pill{display:inline-block;font-size:13px;color:var(--brand);background:var(--brand-bg);padding:4px 12px;border-radius:99px;margin-bottom:20px;font-weight:600}
-h1{font-size:clamp(34px,6vw,58px);line-height:1.08;margin:0 0 18px;letter-spacing:-.02em}
-h1 em{font-style:normal;color:var(--brand)}
-.lede{max-width:700px;margin:0 auto 28px;color:var(--mute);font-size:18px}
-.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.stats{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;margin-top:36px;color:var(--mute);font-size:14px}
-.stats b{display:block;color:var(--fg);font-size:22px}
-section{padding:56px 0}
-h2{font-size:clamp(26px,4vw,36px);margin:0 0 8px;letter-spacing:-.01em}
-.sub{color:var(--mute);margin:0 0 28px;max-width:720px}
-.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-@media (max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}nav .links .hide-s{display:none}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
-.card h3{margin:0;padding:12px 16px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.tools{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font:600 12px system-ui;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);cursor:pointer;text-transform:none;letter-spacing:0}
-.chip[aria-pressed=true]{background:var(--brand-bg);border-color:var(--brand);color:var(--brand)}
-#log{display:block;width:100%;height:420px;border:0;padding:12px 14px;font-size:12.5px;line-height:1.55;background:var(--code);color:var(--code-fg);resize:vertical;white-space:pre;overflow:auto}
-.src{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);flex-wrap:wrap}
-.out{min-height:420px}
-.status{padding:16px;color:var(--mute);font-size:14px}
-.verdict{padding:18px 16px;border-bottom:1px solid var(--line);background:var(--err-bg)}
-.verdict.unknown{background:var(--panel2)}
-.verdict b{display:block;font-size:20px;text-transform:uppercase;letter-spacing:.04em;color:var(--err)}
-.verdict.unknown b{color:var(--mute)}
-.verdict span{font-size:14px;color:var(--mute)}
-.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
-.sec:last-child{border-bottom:0}
-.sec h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.bar{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden;max-width:260px;display:inline-block;vertical-align:middle;margin-right:10px;width:60%}
-.bar i{display:block;height:100%;background:#8b5cf6}
-.site{padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
-.site:last-child{border:0}
-.site code{background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:12px}
-.fix{background:var(--ok-bg);color:var(--ok);padding:10px 12px;border-radius:8px;font-size:14px}
-.note{font-size:13px;color:var(--mute);margin-top:12px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media (max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
-.step .n{width:28px;height:28px;border-radius:8px;background:var(--brand-bg);color:var(--brand);display:grid;place-items:center;font-weight:700;margin-bottom:10px}
-.step h3{margin:0 0 6px;font-size:17px}
-.step p{margin:0;color:var(--mute);font-size:15px}
-.tw{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow-x:auto;max-width:100%}
-table{width:100%;min-width:560px;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:var(--panel2)}
-tr:last-child td{border-bottom:0}
-td:first-child{font-family:ui-monospace,monospace;font-weight:700;white-space:nowrap}
-.install pre{background:var(--code);color:var(--code-fg);padding:16px;border-radius:12px;overflow-x:auto;font-size:13.5px;margin:0 0 12px}
-.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-@media (max-width:860px){.cols2{grid-template-columns:minmax(0,1fr)}}
-.limits{background:var(--panel);border:1px solid var(--line);border-left:4px solid #f59e0b;border-radius:10px;padding:16px 20px}
-.limits ul{margin:8px 0 0;padding-left:20px;color:var(--mute)}
-footer{border-top:1px solid var(--line);padding:32px 0;color:var(--mute);font-size:14px}
-footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-
-.form{display:grid;gap:10px;padding:14px;grid-template-columns:1fr 1fr}
-@media (max-width:560px){.form{grid-template-columns:1fr}}
-.form label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
-.form input{width:100%;background:var(--code);color:var(--code-fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:13px ui-monospace,monospace}
-.form h4{grid-column:1/-1;margin:6px 0 0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.fl{padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.fl b{font:700 11px ui-monospace,monospace;padding:2px 8px;border-radius:6px}
-.fl b.ok{background:var(--ok-bg);color:var(--ok)} .fl b.w{background:#fef3c7;color:#92400e}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fl b.w{background:#3a2a07;color:#fcd34d}}
-pre.raw{margin:0;padding:12px 16px;font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;background:var(--code);color:var(--code-fg)}
-.sim{display:inline-block;font:700 11px ui-monospace,monospace;color:var(--brand);background:var(--brand-bg);padding:2px 8px;border-radius:6px;margin-left:8px}
-.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:0 0 8px}
-.flow span.s{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px}
-.flow span.s b{display:block;font-size:12px;color:var(--brand)}
-.flow i{color:var(--mute);font-style:normal}
-</style>
-<style id="polish">/* polish:start */
-.pl-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.pl-bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28;will-change:transform}
-.pl-bg i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:#10b981;animation:pl-a 26s ease-in-out infinite alternate}
-.pl-bg i:nth-child(2){width:40vmax;height:40vmax;right:-14vmax;top:8vmax;background:#06b6d4;animation:pl-b 32s ease-in-out infinite alternate}
-.pl-bg i:nth-child(3){width:36vmax;height:36vmax;left:22vw;bottom:-18vmax;background:#8b5cf6;animation:pl-c 38s ease-in-out infinite alternate}
-.pl-bg:after{content:"";position:absolute;inset:0;background-image:linear-gradient(to right,rgba(127,127,127,.08) 1px,transparent 1px),linear-gradient(to bottom,rgba(127,127,127,.08) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 80%);mask-image:linear-gradient(180deg,#000,transparent 80%)}
-@keyframes pl-a{to{transform:translate(9vmax,7vmax) scale(1.15)}}
-@keyframes pl-b{to{transform:translate(-8vmax,10vmax) scale(.9)}}
-@keyframes pl-c{to{transform:translate(-10vmax,-6vmax) scale(1.1)}}
-.pl-bar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#10b981,#06b6d4,#8b5cf6);z-index:99;pointer-events:none}
-html.pl .pl-hide{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
-html.pl .pl-hide.pl-in{opacity:1;transform:none}
-html.pl h1{background:linear-gradient(100deg,#10b981,#06b6d4 45%,#8b5cf6);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:pl-sheen 9s ease-in-out infinite alternate}
-@keyframes pl-sheen{to{background-position:100% 0}}
-html.pl .pl-lift{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
-html.pl .pl-lift:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(6,182,212,.18);border-color:#06b6d4}
-html.pl pre{position:relative}
-.pl-copy{position:absolute;top:8px;right:8px;font:12px system-ui,sans-serif;padding:3px 9px;border-radius:6px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.15);color:inherit;cursor:pointer;opacity:0;transition:opacity .2s}
-pre:hover .pl-copy,.pl-copy:focus{opacity:1}
-@media (hover:none){.pl-copy{opacity:1}}
-html.pl header,html.pl nav{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-@media (prefers-reduced-motion:reduce){.pl-bg i,html.pl h1{animation:none}html.pl .pl-hide{opacity:1;transform:none;transition:none}.pl-bar{display:none}}
-/* polish:end */
-</style>
+<meta property="og:url" content="https://gerardrecinto.github.io/singing-coach-ai/">
+<meta property="og:image" content="https://gerardrecinto.github.io/singing-coach-ai/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0816">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238b5cf6'/%3E%3Cpath d='M6 18v-4M11 23V9M16 27V5M21 22V10M26 18v-4' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav><div class="wrap">
-  <a class="logo" href="#top"><i></i>singing-coach-ai</a>
-  <div class="links"><a href="#try" class="hide-s">Try it</a><a href="#install" class="hide-s">Run it</a><a class="btn" href="https://github.com/gerardrecinto/singing-coach-ai">GitHub</a></div>
+  <a class="logo" href="#top"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Singing Coach AI</a>
+  <div class="links"><a href="#studio">Practice</a><a href="#progress">Progress</a><a href="#plans">Plans</a><a href="https://github.com/gerardrecinto/singing-coach-ai">GitHub</a></div>
 </div></nav>
 
-<header class="hero" id="top"><div class="wrap">
-  <h1>Get <em>actual</em> coaching on your singing, not just numbers.</h1>
-  <p class="lede">Feed it a recording and it measures pitch stability, rhythm and dynamics with librosa, then asks Claude to turn the numbers into specific feedback you can practice on.</p>
-  <div class="cta"><a class="btn primary" href="#try">See the coaching prompt</a><a class="btn" href="#install">Run it on a recording</a></div>
-  <div class="stats"><div><b>3</b>areas measured</div><div><b>0</b>API calls from this page</div><div><b>0</b>recordings uploaded</div></div>
-</div></header>
+<main>
+<header class="hero" id="top">
+  <canvas id="ribbon" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p class="pill">Free. No account. Your voice stays on your device.</p>
+    <h1>Sing one take.<br><em>Find the note that slips.</em></h1>
+    <p class="lede">Watch your pitch move while you sing, get a score out of 100, and leave with the exact note to practice.</p>
+    <div class="cta"><a class="btn primary" href="#studio" id="start">Start singing</a><button class="btn" id="demo">No mic? See a demo take</button></div>
+  </div>
+</header>
 
-
-<section id="try"><div class="wrap">
-  <h2>See what Claude is asked</h2>
-  <p class="sub">Audio analysis needs librosa and ffmpeg, which do not run in a browser, so this page does not analyze a recording. It does run the repo's real <code>feedback.py</code> on numbers you type, with the Anthropic client replaced by a stub that captures the prompt instead of sending it. You see the exact coaching prompt the tool builds.</p>
-  <div class="lab">
-    <div class="card">
-      <h3><span>Analysis report <span class="sim">EXAMPLE VALUES, NOT FROM AUDIO</span></span><span class="tools"><button class="chip" id="ex">README example</button><button class="chip" id="wob">Wobbly take</button></span></h3>
-      <div class="form">
-        <h4>Pitch</h4>
-        <div><label for="stab">stability score (0 to 1)</label><input id="stab" type="number" step="0.001" min="0" max="1"></div>
-        <div><label for="std">wobble, std dev (Hz)</label><input id="std" type="number" step="0.1" min="0"></div>
-        <div><label for="rng">range (semitones)</label><input id="rng" type="number" step="0.1" min="0"></div>
-        <div><label for="voi">voiced frames (%)</label><input id="voi" type="number" step="0.1" min="0" max="100"></div>
-        <h4>Rhythm</h4>
-        <div><label for="bpm">tempo (BPM)</label><input id="bpm" type="number" step="0.1" min="0"></div>
-        <div><label for="reg">regularity (0 to 1)</label><input id="reg" type="number" step="0.001" min="0" max="1"></div>
-        <h4>Dynamics</h4>
-        <div><label for="mdb">average level (dB)</label><input id="mdb" type="number" step="0.1"></div>
-        <div><label for="drg">dynamic range (dB)</label><input id="drg" type="number" step="0.1" min="0"></div>
-        <div><label for="con">consistency (0 to 1)</label><input id="con" type="number" step="0.001" min="0" max="1"></div>
+<section id="studio"><div class="wrap">
+  <h2 class="rv">Practice room</h2>
+  <p class="sub rv">Pick a drill, hear it, then sing it. Headphones give the cleanest result.</p>
+  <div class="studio card rv">
+    <div class="bar-row">
+      <div class="seg" role="group" aria-label="Drill">
+        <button data-drill="hold" aria-pressed="true">Hold a note</button>
+        <button data-drill="five" aria-pressed="false">Five notes</button>
+        <button data-drill="arp" aria-pressed="false">Arpeggio</button>
+        <button data-drill="free" aria-pressed="false">Free take</button>
       </div>
+      <label class="range">Your range
+        <select id="root"><option value="48">Low (C3)</option><option value="53">Mid low (F3)</option><option value="60" selected>Mid high (C4)</option><option value="65">High (F4)</option></select>
+      </label>
     </div>
-    <div class="card" id="res" aria-live="polite"><h3><span>Flags and prompt</span></h3><div class="status" id="boot">Loading feedback.py (about 10 MB the first time, cached after)...</div></div>
+    <div class="stage">
+      <canvas id="lane" role="img" aria-label="Live pitch graph"></canvas>
+      <div class="now"><b id="noteNow">--</b><span id="centsNow">ready</span><div class="needle" aria-hidden="true"><i id="needle"></i></div></div>
+      <div class="count" id="count" aria-live="assertive"></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="guide">Hear the drill</button>
+      <button class="rec" id="rec" aria-label="Start recording"><span></span></button>
+      <label class="btn file">Upload a take<input type="file" id="file" accept="audio/*,video/mp4,video/quicktime"></label>
+    </div>
+    <p class="msg" id="msg" role="status">Tap the red button and allow the microphone.</p>
   </div>
-  <p class="note">The flags use the thresholds the README gives: stability below 0.85, rhythm regularity below 0.75, dynamics consistency below 0.7. They are rules of thumb from the README, not a diagnosis.</p>
+
+  <div id="results" class="results" hidden>
+    <div class="card scorecard">
+      <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" id="arc"/></svg><div><b id="score">0</b><small>out of 100</small></div></div>
+      <p id="verdict" class="verdict"></p>
+      <div class="metrics" id="metrics"></div>
+      <div class="row"><button class="btn primary" id="share">Save score card</button><button class="btn" id="again">Go again</button></div>
+    </div>
+    <div class="card">
+      <h3>Practice next</h3>
+      <ul id="tips"></ul>
+      <h3>Every note you held</h3>
+      <div class="notes" id="notes"></div>
+      <details>
+        <summary>Want a written lesson? Take these numbers to any AI chat</summary>
+        <p class="small">This builds the same prompt the command line tool uses (it runs the repo's <code>feedback.py</code> here, about 10 MB the first time). Nothing is sent: you copy it and paste it where you like.</p>
+        <div class="row"><button class="btn" id="prompt">Copy coaching prompt</button><button class="btn" id="json">Download report (JSON)</button></div>
+        <pre id="promptOut" hidden></pre>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section id="progress"><div class="wrap">
+  <h2 class="rv">Your progress</h2>
+  <p class="sub rv">Saved in this browser only.</p>
+  <div class="bento rv">
+    <div class="card stat"><b id="streak">0</b><span>day streak</span></div>
+    <div class="card stat"><b id="best">--</b><span>best score</span></div>
+    <div class="card stat"><b id="takes">0</b><span>takes saved</span></div>
+    <div class="card wide"><canvas id="trend" role="img" aria-label="Scores over time"></canvas><p class="small" id="trendNote">Sing two takes to see your trend.</p><button class="link" id="clear">Clear my history</button></div>
+  </div>
 </div></section>
 
 <section><div class="wrap">
-  <h2>How it works</h2>
-  <div class="flow"><span class="s"><b>1</b>recording or video</span><i>&rarr;</i><span class="s"><b>2</b>ffmpeg (video only)</span><i>&rarr;</i><span class="s"><b>3</b>librosa analysis</span><i>&rarr;</i><span class="s"><b>4</b>JSON report</span><i>&rarr;</i><span class="s"><b>5</b>Claude prompt</span><i>&rarr;</i><span class="s"><b>6</b>coaching text</span></div>
-  <div class="steps" style="margin-top:20px">
-    <div class="step"><div class="n">1</div><h3>Measure</h3><p>Pitch by pyin: stability, mean note, range, drift. Rhythm: tempo, beat count, regularity. Dynamics: average and peak level, range, consistency. Tone: spectral centroid and MFCC.</p></div>
-    <div class="step"><div class="n">2</div><h3>Report</h3><p>The numbers become one JSON report. With <code>--no-ai</code> that is the whole output and no network call is made.</p></div>
-    <div class="step"><div class="n">3</div><h3>Coach</h3><p>The report goes to Claude in a prompt that asks for direct, specific feedback in Pitch, Rhythm and Dynamics sections, plus two or three things to practice.</p></div>
+  <h2 class="rv">What the score means</h2>
+  <div class="bento three">
+    <div class="card rv"><h3>Steadiness, 40%</h3><p>How far the pitch moves inside each held note. Normal vibrato is averaged out, and changing notes is not counted as wobble.</p></div>
+    <div class="card rv"><h3>Tuning, 40%</h3><p>How far each note sits from the nearest semitone at A = 440 Hz, in cents (100 cents is one semitone).</p></div>
+    <div class="card rv"><h3>Breath, 20%</h3><p>How even your volume is while you are singing. Silence between phrases is ignored.</p></div>
   </div>
+  <p class="small rv">These are practice measurements, not a judgement of your voice. Background noise, backing tracks and two voices at once will throw them off.</p>
 </div></section>
 
-<section id="install" class="install"><div class="wrap">
-  <h2>Run it on a recording</h2>
-  <p class="sub">Python 3.9 or later. ffmpeg is needed for video files only.</p>
-  <div class="cols2">
-    <div>
-<pre>pip install -r requirements.txt
-export ANTHROPIC_API_KEY=your-key
-
-python singing_coach.py my_recording.mp3
-python singing_coach.py practice.mp4
-python singing_coach.py my_recording.mp3 --no-ai</pre>
-    </div>
-    <div>
-<pre>brew install ffmpeg   # macOS
-apt install ffmpeg    # Ubuntu or Debian</pre>
-      <p class="note">Formats: mp3, wav, flac, ogg, m4a, aac on the audio side, and mp4, mov, mkv, webm on the video side.</p>
-    </div>
+<section id="plans"><div class="wrap">
+  <h2 class="rv">Plans</h2>
+  <p class="sub rv">Everything on this page is free. Paid plans do not exist yet: I want to hear what is worth paying for before I build it.</p>
+  <div class="bento three">
+    <div class="card plan rv"><h3>Free</h3><p class="price">$0</p><ul><li>Live pitch graph and drills</li><li>Score and practice tips</li><li>Upload audio takes</li><li>History on this device</li></ul><a class="btn" href="#studio">Practice now</a></div>
+    <div class="card plan hot rv"><h3>Singer Pro <span class="tag">idea</span></h3><p class="price">Your call</p><ul><li>History across phone and laptop</li><li>A practice plan that adapts to your weak notes</li><li>Song practice with your own melody</li></ul><a class="btn primary" href="https://github.com/gerardrecinto/singing-coach-ai/issues/new?title=Singer%20Pro%3A%20what%20I%20would%20pay%20for&body=What%20I%20want%3A%0A%0AWhat%20I%20would%20pay%20per%20month%3A%0A">Tell me your price</a></div>
+    <div class="card plan rv"><h3>Studio <span class="tag">idea</span></h3><p class="price">For teachers</p><ul><li>Students send takes before the lesson</li><li>See who practiced this week</li><li>Assign drills</li></ul><a class="btn" href="https://github.com/gerardrecinto/singing-coach-ai/issues/new?title=Studio%3A%20I%20teach%20singing&body=How%20many%20students%3A%0A%0AWhat%20would%20save%20you%20time%3A%0A">I teach singing</a></div>
   </div>
+  <p class="small rv">Those links open a public GitHub issue, so leave out anything private.</p>
 </div></section>
 
-<section><div class="wrap">
-  <div class="limits">
-    <strong>About this demo</strong>
-    <ul>
-      <li>It does not run in the browser, so this page cannot analyze your voice.</li>
-    </ul>
-  </div>
+<section><div class="wrap faq">
+  <h2 class="rv">Questions</h2>
+  <details class="rv"><summary>Is my recording uploaded?</summary><p>No. The analysis runs in your browser. The page has no server to send audio to.</p></details>
+  <details class="rv"><summary>The mic does not work.</summary><p>Allow the microphone in the address bar, then tap record again. In-app browsers (Instagram, TikTok) often block it, so open the page in Safari or Chrome. You can also upload a voice memo.</p></details>
+  <details class="rv"><summary>Can I run it on my computer?</summary><p>Yes. The command line version also measures tempo and can write the coaching for you with Claude, OpenAI or a local Ollama model. Python 3.11 to 3.13:</p>
+<pre>git clone https://github.com/gerardrecinto/singing-coach-ai
+cd singing-coach-ai
+python3.13 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+python singing_coach.py my_take.wav --no-ai</pre></details>
 </div></section>
+</main>
 
-
-<footer><div class="wrap">
-  <span>singing-coach-ai. Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>.</span>
-  <span><a href="https://github.com/gerardrecinto/singing-coach-ai">Source</a> &middot; <a href="https://github.com/gerardrecinto/singing-coach-ai/releases">Releases</a></span>
-</div></footer>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-<script>
-
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let py = null, timer = null;
-  const track = (n) => { try { if (window.plausible) window.plausible(n); } catch (e) {} };
-  const EX = { stab: 0.935, std: 14.3, rng: 11.8, voi: 68.2, bpm: 92.3, reg: 0.812, mdb: -18.4, drg: 22.7, con: 0.643 };
-  const WOB = { stab: 0.71, std: 31.5, rng: 9.4, voi: 61.0, bpm: 104.0, reg: 0.66, mdb: -22.0, drg: 15.2, con: 0.52 };
-  const PY = `
-import json, sys, types
-captured = {}
-class _Msg:
-    def __init__(self): self.content = [types.SimpleNamespace(text="(Not sent. The page captured the prompt instead of calling the API.)")]
-class _Messages:
-    def create(self, **kw):
-        captured.update(kw); return _Msg()
-class _Client:
-    def __init__(self, api_key=None): self.messages = _Messages()
-sys.modules["anthropic"] = types.SimpleNamespace(Anthropic=_Client)
-import feedback
-def hz_note(hz):
-    import math
-    names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]
-    n = round(12 * math.log2(hz / 440.0)) + 69
-    return names[n % 12] + str(n // 12 - 1)
-def go(d):
-    analysis = {"file": "your_recording.mp3", "duration_seconds": 47.3,
-        "pitch": {"voiced_frames_pct": d["voi"], "mean_hz": 220.5, "mean_note": hz_note(220.5), "std_hz": d["std"], "pitch_range_semitones": d["rng"], "stability_score": d["stab"]},
-        "rhythm": {"tempo_bpm": d["bpm"], "beat_count": 71, "rhythm_regularity": d["reg"]},
-        "dynamics": {"mean_db": d["mdb"], "peak_db": -6.1, "dynamic_range_db": d["drg"], "consistency_score": d["con"]}}
-    captured.clear()
-    feedback.generate_feedback(analysis, "not-a-real-key")
-    return json.dumps({"prompt": captured["messages"][0]["content"], "model": captured.get("model"), "max_tokens": captured.get("max_tokens")})
-`;
-  const ids = ["stab", "std", "rng", "voi", "bpm", "reg", "mdb", "drg", "con"];
-  const set = (o) => ids.forEach((i) => ($(i).value = o[i]));
-  function run() {
-    if (!py) return;
-    const d = {}; ids.forEach((i) => (d[i] = parseFloat($(i).value) || 0));
-    const fl = [
-      [d.stab < 0.85, "Pitch stability " + d.stab, "below 0.85: noticeable wobble on sustained notes", "above 0.85: steady on held notes"],
-      [d.reg < 0.75, "Rhythm regularity " + d.reg, "below 0.75: usually rushing in specific phrases", "0.75 or above: reasonably even"],
-      [d.con < 0.7, "Dynamics consistency " + d.con, "below 0.7: uneven breath support", "0.7 or above: even level"],
-    ];
-    py.globals.set("_d", py.toPy(d));
-    let o;
-    try { o = JSON.parse(py.runPython("go(_d)")); } catch (e) { $("res").innerHTML = '<h3><span>Flags and prompt</span></h3><div class="status" style="color:var(--err)">' + esc(String(e.message || e).trim().split("\n").pop()) + "</div>"; return; }
-    $("res").innerHTML = `<h3><span>Flags and prompt</span></h3>${fl.map((f) => `<div class="fl"><b class="${f[0] ? "w" : "ok"}">${f[0] ? "CHECK" : "OK"}</b><span>${esc(f[1])}, ${esc(f[0] ? f[2] : f[3])}</span></div>`).join("")}
-      <div class="sec"><h4>Prompt sent to ${esc(o.model || "the model")} (max ${o.max_tokens} tokens)</h4></div><pre class="raw">${esc(o.prompt)}</pre>`;
-  }
-  ids.forEach((i) => $(i).addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { run(); track("sc_edit"); }, 200); }));
-  $("ex").addEventListener("click", () => { set(EX); run(); });
-  $("wob").addEventListener("click", () => { set(WOB); run(); });
-  set(EX);
-  (async () => {
-    try {
-      py = await loadPyodide();
-      const r = await fetch("py/feedback.py"); if (!r.ok) throw new Error("could not load feedback.py");
-      py.FS.writeFile("/lib/feedback.py", await r.text());
-      py.runPython("import sys; sys.path.insert(0, '/lib')"); py.runPython(PY);
-      window.__SC_READY__ = true; run();
-    } catch (e) { $("boot").textContent = "The in-browser prompt builder did not load (" + String(e.message || e).split("\n").pop() + "). The README shows the same prompt flow."; }
-  })();
-})();
-
-</script>
-<script id="polish">/* polish:start */
-(function(){try{
-var d=document,h=d.documentElement;h.classList.add("pl");
-var bg=d.createElement("div");bg.className="pl-bg";bg.setAttribute("aria-hidden","true");bg.innerHTML="<i></i><i></i><i></i>";d.body.insertBefore(bg,d.body.firstChild);
-var bar=d.createElement("div");bar.className="pl-bar";bar.setAttribute("aria-hidden","true");d.body.appendChild(bar);
-var tick=false;function sp(){var m=h.scrollHeight-innerHeight;bar.style.transform="scaleX("+(m>0?Math.min(1,scrollY/m):0)+")";tick=false}
-addEventListener("scroll",function(){if(!tick){tick=true;requestAnimationFrame(sp)}},{passive:true});sp();
-var sel="main h2,main h3,main p,main ul,main ol,main table,main pre,main details,section h2,section h3,section p,section ul,section pre,section table,.card,.step,.panel,.box,article,.tw,.stats>div";
-var els=[].slice.call(d.querySelectorAll(sel)).filter(function(e,i,a){return a.indexOf(e)===i&&!e.closest(".rv,.reveal,.pl-hide")&&!e.closest("nav,header,footer")});
-var io="IntersectionObserver" in window?new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("pl-in");io.unobserve(x.target)}})},{rootMargin:"0px 0px -6% 0px",threshold:.06}):null;
-els.forEach(function(e,i){e.classList.add("pl-hide");e.style.setProperty("--d",(i%4)*.06+"s");if(/card|step|panel|box/.test(e.className))e.classList.add("pl-lift");io?io.observe(e):e.classList.add("pl-in")});
-d.querySelectorAll("pre").forEach(function(p){if(p.querySelector(".pl-copy"))return;var b=d.createElement("button");b.type="button";b.className="pl-copy";b.textContent="Copy";b.addEventListener("click",function(){var t=p.innerText.replace(/Copy$/,"").trim();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied"},function(){b.textContent="Press Ctrl+C"});setTimeout(function(){b.textContent="Copy"},1600)});p.appendChild(b)});
-}catch(e){}})();
-/* polish:end */
-</script>
+<footer><div class="wrap"><span>Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>. MIT licensed.</span><span><a href="https://github.com/gerardrecinto/singing-coach-ai">Source</a> &middot; <a href="https://github.com/gerardrecinto/singing-coach-ai/issues">Report a problem</a></span></div></footer>
+<noscript><p class="wrap">This page needs JavaScript to listen to your singing.</p></noscript>
+<script src="coach.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

@@ -27,3 +27,6 @@ jobs:
         run: |
           pip install -r requirements-dev.txt
           pytest -q
+
+      - name: Test the browser analysis
+        run: node --test tests/js/*.test.js
