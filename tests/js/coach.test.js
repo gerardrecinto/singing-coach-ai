@@ -80,3 +80,22 @@ test("a strong second harmonic and room noise do not jump the octave", async () 
 test("stars", () => {
   assert.deepEqual([40, 55, 75, 90].map(C.stars), [0, 1, 2, 3]);
 });
+
+test("sliding up into a note is called out", async () => {
+  const r = await C.analyze(sing((t) => 440 * Math.pow(2, -Math.max(0, 1 - t / 0.25) * 2 / 12), 2), SR, "sc");
+  assert.match(C.tips(r).join(" "), /slid up into A4/);
+  assert.ok(C.topics(r).includes("slide"));
+});
+
+test("a note that sinks by the end is called out, a clean one is not", async () => {
+  const sag = await C.analyze(sing((t) => 440 * Math.pow(2, (-0.45 * (t / 3)) / 12), 3), SR, "sg");
+  assert.match(C.tips(sag).join(" "), /sagged/);
+  const clean = await C.analyze(sing(() => 440, 3), SR, "c");
+  assert.deepEqual(C.topics(clean), []);
+});
+
+test("lesson cues match what happened", () => {
+  const notes = "# heading\n- Drop the jaw\n2. Do not slide up, hit it directly\nbreathe low";
+  assert.deepEqual(C.cues(notes, ["slide", "breath"]), ["Do not slide up, hit it directly", "breathe low"]);
+  assert.deepEqual(C.cues("", ["slide"]), []);
+});

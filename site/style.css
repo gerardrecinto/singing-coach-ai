@@ -132,3 +132,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .card{position:relative}
 .card:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--x,50%) var(--y,50%),rgba(139,92,246,.14),transparent 70%)}
 .card:hover:after{opacity:1}
+.warm{margin:0 0 12px;color:var(--mute);font-size:14px}
+.cue{margin:0 0 12px;padding:10px 14px;border-left:3px solid var(--cyan);border-radius:8px;background:rgba(34,211,238,.08);overflow-wrap:anywhere}
+#tips .mine{color:var(--cyan);overflow-wrap:anywhere}
+textarea{display:block;width:100%;margin:6px 0 14px;background:#06050e;color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.5 system-ui,sans-serif}
+.controls>.row{justify-content:flex-end;flex-wrap:nowrap}
+@media (max-width:760px){.controls>.row{grid-column:1/-1;justify-content:center}.controls>.file{grid-column:1/-1}}

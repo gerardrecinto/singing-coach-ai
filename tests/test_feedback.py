@@ -24,3 +24,8 @@ def test_openai_sends_bearer_key_and_model():
     req = m.call_args[0][0]
     assert req.headers["Authorization"] == "Bearer k"
     assert json.loads(req.data)["model"] == "gpt-x"
+
+
+def test_lesson_notes_are_added_only_when_given():
+    assert "singing teacher" not in feedback.build_prompt(ANALYSIS, "  ")
+    assert "drop the jaw" in feedback.build_prompt(ANALYSIS, "drop the jaw")

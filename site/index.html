@@ -48,6 +48,14 @@
       </label>
     </div>
     <p class="small" id="myRange" hidden></p>
+    <details class="warm"><summary>Warm up first (5 minutes)</summary><ol>
+      <li>Three yawn sighs, from high to low, jaw loose.</li>
+      <li>Lip trills sliding up and down, one minute.</li>
+      <li>Hiss "sss" on one breath at an even level, five times.</li>
+      <li>Hum gently until you feel a buzz around lips and nose.</li>
+      <li>Then start at level 1 and move up a half step after each clean pass.</li>
+    </ol><p class="small">Stop if your throat hurts or you get hoarse.</p></details>
+    <p class="cue" id="cue" hidden></p>
     <div class="levels" id="levels" role="group" aria-label="Levels"></div>
     <div class="stage">
       <canvas id="lane" role="img" aria-label="Live pitch graph"></canvas>
@@ -55,7 +63,7 @@
       <div class="count" id="count" aria-live="assertive"></div>
     </div>
     <div class="controls">
-      <button class="btn" id="guide">Hear the drill</button>
+      <div class="row"><button class="btn" id="keyUp">Half step up</button><button class="btn" id="guide">Hear the drill</button></div>
       <button class="rec" id="rec" aria-label="Start recording"><span></span></button>
       <label class="btn file">Upload a take<input type="file" id="file" accept="audio/*,video/mp4,video/quicktime"></label>
     </div>
@@ -87,6 +95,17 @@
   </div>
 </div></section>
 
+<section id="lessons"><div class="wrap">
+  <h2 class="rv">Bring your teacher's notes</h2>
+  <p class="sub rv">Paste what your teacher told you, one cue per line. You will see them while you practice, and the matching one comes up after a take. Saved in this browser only.</p>
+  <div class="card rv">
+    <label class="small" for="lesson">Lesson notes</label>
+    <textarea id="lesson" rows="7" placeholder="Start right on the note, no sliding up&#10;Breathe low and keep support to the end&#10;Drop the jaw on open vowels"></textarea>
+    <div class="row"><button class="btn primary" id="saveNotes">Save notes</button><label class="btn file">Load a text file<input type="file" id="noteFile" accept=".txt,.md,text/plain"></label><button class="btn" id="forgetNotes">Forget them</button></div>
+    <p class="small" id="noteStatus" role="status"></p>
+  </div>
+</div></section>
+
 <section id="progress"><div class="wrap">
   <h2 class="rv">Your progress</h2>
   <p class="sub rv">Saved in this browser only.</p>
@@ -112,7 +131,7 @@
   <h2 class="rv">Plans</h2>
   <p class="sub rv">Everything on this page is free. Paid plans do not exist yet: I want to hear what is worth paying for before I build it.</p>
   <div class="bento three">
-    <div class="card plan rv"><h3>Free</h3><p class="price">$0</p><ul><li>Range finder, 7 levels and replay</li><li>Score and practice tips</li><li>Upload audio takes</li><li>History on this device</li></ul><a class="btn" href="#studio">Practice now</a></div>
+    <div class="card plan rv"><h3>Free</h3><p class="price">$0</p><ul><li>Range finder, 8 levels, replay and your lesson cues</li><li>Score and practice tips</li><li>Upload audio takes</li><li>History on this device</li></ul><a class="btn" href="#studio">Practice now</a></div>
     <div class="card plan hot rv"><h3>Singer Pro <span class="tag">idea</span></h3><p class="price">Your call</p><ul><li>History across phone and laptop</li><li>A practice plan that adapts to your weak notes</li><li>Song practice with your own melody</li></ul><a class="btn primary" href="https://github.com/gerardrecinto/singing-coach-ai/issues/new?title=Singer%20Pro%3A%20what%20I%20would%20pay%20for&body=What%20I%20want%3A%0A%0AWhat%20I%20would%20pay%20per%20month%3A%0A">Tell me your price</a></div>
     <div class="card plan rv"><h3>Studio <span class="tag">idea</span></h3><p class="price">For teachers</p><ul><li>Students send takes before the lesson</li><li>See who practiced this week</li><li>Assign drills</li></ul><a class="btn" href="https://github.com/gerardrecinto/singing-coach-ai/issues/new?title=Studio%3A%20I%20teach%20singing&body=How%20many%20students%3A%0A%0AWhat%20would%20save%20you%20time%3A%0A">I teach singing</a></div>
   </div>

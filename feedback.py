@@ -8,7 +8,7 @@ PROVIDERS = {
 }
 
 
-def build_prompt(analysis: dict) -> str:
+def build_prompt(analysis: dict, notes: str = None) -> str:
     pitch = analysis.get("pitch", {})
     rhythm = analysis.get("rhythm", {})
     dynamics = analysis.get("dynamics", {})
@@ -18,6 +18,13 @@ def build_prompt(analysis: dict) -> str:
         f"- Estimated tempo: {tempo} BPM\n- Rhythm regularity: {rhythm.get('rhythm_regularity')} out of 1.0"
         if tempo is not None
         else "- Not measured in this report, so skip the Rhythm section"
+    )
+
+    lesson = (
+        "\n\nNotes from the student's own singing teacher follow. Tie your advice to them where the numbers support it, "
+        "and do not invent anything the teacher did not say.\n" + notes.strip()[:6000]
+        if notes and notes.strip()
+        else ""
     )
 
     return f"""You are an experienced vocal coach. A student recorded themselves singing and I ran it through audio analysis. Give them honest, specific feedback they can act on.
@@ -40,11 +47,11 @@ Dynamics:
 - Dynamic range: {dynamics.get("dynamic_range_db")} dB
 - Consistency: {dynamics.get("consistency_score")} out of 1.0
 
-Give feedback in plain sections: Pitch, Rhythm, Dynamics, and 2-3 specific things to practice. Be direct. Skip the encouragement filler."""
+Give feedback in plain sections: Pitch, Rhythm, Dynamics, and 2-3 specific things to practice. Be direct. Skip the encouragement filler.{lesson}"""
 
 
-def generate_feedback(analysis: dict, api_key: str = None, provider: str = "anthropic", model: str = None) -> str:
-    prompt = build_prompt(analysis)
+def generate_feedback(analysis: dict, api_key: str = None, provider: str = "anthropic", model: str = None, notes: str = None) -> str:
+    prompt = build_prompt(analysis, notes)
     cfg = PROVIDERS[provider]
     model = model or cfg["model"]
     if provider == "anthropic":
