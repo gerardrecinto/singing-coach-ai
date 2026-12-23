@@ -114,3 +114,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .rv{opacity:1;transform:none}}
 @media (max-width:480px){.stat{padding:16px 12px}.stat b{font-size:32px}}
+.levels{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity}
+.levels button{flex:1 0 112px;scroll-snap-align:start;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.levels button:hover{transform:translateY(-3px)}
+.levels small{display:block;font-size:11px;color:var(--mute)}
+.levels b{display:block;font-size:14px}
+.levels span{color:var(--warn);letter-spacing:2px}
+.levels [aria-pressed=true]{border-color:var(--violet);background:rgba(139,92,246,.22)}
+.levels .next{border-color:var(--cyan)}
+#myRange{margin:0 0 10px}
+#replay{display:block;width:100%;height:150px;border-radius:14px;background:#06050e;margin-bottom:10px}
+.results h3+.row,.results .row+h3{margin-top:0}
+.results #play+span{align-self:center}
+.results .card>.row{margin-bottom:20px}
+.notes span{cursor:pointer;transition:transform .15s}
+.notes span:hover{transform:translateY(-3px)}
+.card{position:relative}
+.card:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--x,50%) var(--y,50%),rgba(139,92,246,.14),transparent 70%)}
+.card:hover:after{opacity:1}

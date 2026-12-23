@@ -57,3 +57,26 @@ test("silence has no score", async () => {
   assert.equal(C.score(r), null);
   assert.equal(C.tips(r).length, 1);
 });
+
+test("range finder reads a slide from A2 to A4", async () => {
+  const r = await C.analyze(sing((t) => 110 * Math.pow(2, Math.min(t, 6) / 3), 6), SR, "r");
+  const found = C.range(r.midi);
+  assert.ok(Math.abs(found.low - 45) <= 1 && Math.abs(found.high - 69) <= 1, JSON.stringify(found));
+  assert.equal(found.voice, "baritone");
+  assert.ok(found.root >= found.low && found.root + 12 <= found.high);
+  assert.equal(C.range([null, 60, null]), null);
+});
+
+test("a strong second harmonic and room noise do not jump the octave", async () => {
+  let seed = 1;
+  const y = sing(() => 196, 3).map((v, i) => {
+    seed = (seed * 16807) % 2147483647;
+    return v + 0.35 * Math.sin((4 * Math.PI * 196 * i) / SR) + 0.03 * (seed / 2147483647 - 0.5);
+  });
+  const r = await C.analyze(y, SR, "h");
+  assert.deepEqual(r.notes.map((n) => n.note), ["G3"]);
+});
+
+test("stars", () => {
+  assert.deepEqual([40, 55, 75, 90].map(C.stars), [0, 1, 2, 3]);
+});

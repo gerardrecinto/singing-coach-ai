@@ -2,10 +2,11 @@
   "use strict";
   const C = window.Coach, $ = (id) => document.getElementById(id);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const KEY = "sc_history", MAX_SECONDS = 60;
-  const DRILLS = { hold: [0], five: [0, 2, 4, 5, 7, 5, 4, 2, 0], arp: [0, 4, 7, 12, 7, 4, 0], free: [] };
-  const HINTS = { hold: 'Hold one steady "ah" for the whole bar.', five: 'Sing each block on "mee".', arp: 'Jump cleanly between blocks on "no".', free: "Sing anything, unaccompanied. 60 seconds max." };
-  let drill = "hold", ctx = null, live = null, last = null, busy = false;
+  const KEY = "sc_history", STARS = "sc_stars", RANGE = "sc_range", MAX_SECONDS = 60;
+  const DRILLS = { hold: [0], step: [0, 2, 0, 2, 0], third: [0, 4, 0, 4, 0], five: [0, 2, 4, 5, 7, 5, 4, 2, 0], arp: [0, 4, 7, 12, 7, 4, 0], scale: [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0], leap: [0, 7, 0, 12, 0], free: [], range: [] };
+  const LEVELS = [["hold", "Hold"], ["step", "Steps"], ["third", "Thirds"], ["five", "Five notes"], ["arp", "Arpeggio"], ["scale", "Full scale"], ["leap", "Big leaps"]];
+  const HINTS = { hold: 'Hold one steady "ah" for the whole bar.', five: 'Sing each block on "mee".', arp: 'Jump cleanly between blocks on "no".', free: "Sing anything, unaccompanied. 60 seconds max.", step: 'Step up and back on "noo".', third: 'Skip a note cleanly on "nay".', scale: 'One octave up and down on "mah".', leap: 'Land each jump without sliding, on "hey".', range: 'Slide on "oo" from your lowest note to your highest, twice. 30 seconds max.' };
+  let drill = "hold", ctx = null, live = null, last = null, busy = false, player = null;
 
   const beat = () => (drill === "hold" ? 6 : 0.8);
   const targets = () => DRILLS[drill].map((s, i) => ({ midi: +$("root").value + s, from: i * beat(), to: (i + 1) * beat() }));
@@ -24,14 +25,14 @@
   }
 
   // pitch lane: target blocks plus the sung trace. trace is [seconds, midi|null]
-  function drawLane(trace, t, canvas = $("lane")) {
+  function drawLane(trace, t, canvas = $("lane"), head = !!live) {
     const { g, w, h } = fit(canvas);
     const goals = targets(), root = +$("root").value;
     const sung = trace.map((p) => p[1]).filter((m) => m !== null);
     let lo = root - 5, hi = root + 14;
-    if (drill === "free" && sung.length) { const mid = sung[sung.length - 1]; lo = mid - 9; hi = mid + 9; }
-    const span = Math.max(goals.length ? goals[goals.length - 1].to : 8, 4);
-    const start = drill === "free" ? Math.max(0, t - span * 0.8) : 0;
+    if (!goals.length && sung.length) { const mid = sung[sung.length - 1]; lo = mid - 9; hi = mid + 9; }
+    const span = Math.max(goals.length ? goals[goals.length - 1].to : live ? 8 : t, 4);
+    const start = !goals.length && live ? Math.max(0, t - span * 0.8) : 0;
     const X = (s) => ((s - start) / span) * w, Y = (m) => h - ((m - lo) / (hi - lo)) * h;
     g.font = "11px system-ui";
     for (let m = Math.ceil(lo); m <= hi; m++) {
@@ -58,7 +59,7 @@
       pen = true;
     }
     g.stroke(); g.shadowBlur = 0;
-    if (live) { g.fillStyle = "#fff"; g.fillRect(X(t), 0, 1.5, h); }
+    if (head) { g.fillStyle = "#fff"; g.fillRect(X(t), 0, 1.5, h); }
   }
 
   function readout(midi) {
@@ -69,7 +70,7 @@
   }
 
   function playGuide() {
-    if (drill === "free") return msg("Free take has no guide. Just sing.");
+    if (!DRILLS[drill].length) return msg("This one has no guide. Just sing.");
     const a = audio(), t0 = a.currentTime + 0.05;
     for (const n of targets()) {
       const o = a.createOscillator(), v = a.createGain(), from = t0 + n.from, to = t0 + Math.min(n.to, n.from + 2);
@@ -93,13 +94,14 @@
       busy = false;
       return msg("No microphone access (" + e.name + "). Allow it in the address bar, or upload a voice memo instead.");
     }
+    stop();
     $("results").hidden = true;
     for (let i = 3; i > 0; i--) { $("count").textContent = i; await sleep(700); }
     $("count").textContent = "";
     const source = ctx.createMediaStreamSource(stream), analyser = ctx.createAnalyser();
     analyser.fftSize = 4096; source.connect(analyser);
     const rec = new MediaRecorder(stream), parts = [], trace = [], buf = new Float32Array(analyser.fftSize), t0 = performance.now();
-    const goals = targets(), limit = goals.length ? goals[goals.length - 1].to + 0.5 : MAX_SECONDS;
+    const goals = targets(), limit = goals.length ? goals[goals.length - 1].to + 0.5 : drill === "range" ? 30 : MAX_SECONDS;
     rec.ondataavailable = (e) => parts.push(e.data);
     rec.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop()); source.disconnect();
@@ -133,6 +135,7 @@
       const decoded = await audio().decodeAudioData(await blob.arrayBuffer());
       if (decoded.duration > 180) throw new Error("Keep it under 3 minutes.");
       await run(decoded.getChannelData(0), decoded.sampleRate, name, save, kind);
+      if (last) last.buffer = decoded;
     } catch (e) {
       msg(e.message === "Keep it under 3 minutes." ? e.message : "I could not read that file. Try a wav, mp3 or m4a.");
     }
@@ -154,17 +157,21 @@
   async function run(samples, rate, name, save, kind) {
     msg("Listening back...");
     const r = await C.analyze(samples, rate, name, (p) => msg("Listening back... " + Math.round(p * 100) + "%"));
+    if (kind === "range") return showRange(C.range(r.midi));
+    stop();
     const score = C.score(r);
     last = { r, score, demo: !save };
     drill = kind;
-    document.querySelectorAll("[data-drill]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.drill === kind));
+    pick(kind);
     const trace = r.midi.map((m, i) => [(i * C.HOP) / C.RATE, m]);
     drawLane(trace, r.duration_seconds);
     last.trace = trace;
     if (score === null) return msg(C.tips(r)[0]);
     const best = Math.max(-1, ...history().map((h) => h.score));
     show(r, score, kind);
+    drawLane(trace, 0, $("replay"), false);
     if (save) store(score);
+    if (save && DRILLS[kind].length) award(kind, onTarget(r, targets()), score);
     msg(!save ? "This is a synthesized demo take, not a person. Tap record to try your own." : best >= 0 && score > best ? "New personal best!" : "Saved to your progress.");
     if (save && best >= 0 && score > best) burst();
     $("results").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
@@ -176,12 +183,16 @@
     const p = r.pitch;
     $("verdict").textContent = score >= 90 && !r.notes.some((n) => Math.abs(n.offCents) > 20 || n.wobbleCents > 18) ? "That was clean." : score >= 65 ? "Close. A few notes to tighten." : score >= 40 ? "Good start. Work the tip below." : "Slow down and take one note at a time.";
     const rows = [["Steadiness", Math.round(p.stability_score * 100) + " / 100"], ["Off pitch by", Math.round(p.off_pitch_cents) + " cents"], ["Volume evenness", Math.round(r.dynamics.consistency_score * 100) + " / 100"]];
-    if (kind !== "free") rows.unshift(["On the target notes", onTarget(r, targets()) + "%"]);
+    if (DRILLS[kind].length) rows.unshift(["On the target notes", onTarget(r, targets()) + "%"]);
     $("metrics").replaceChildren(...rows.map(([k, v]) => { const d = el("div", ""); d.append(el("span", k), el("b", v)); return d; }));
     $("tips").replaceChildren(...C.tips(r).map((t) => el("li", t)));
     $("notes").replaceChildren(...r.notes.slice(0, 60).map((n, i) => {
       const off = Math.round(n.offCents), s = el("span", (off > 0 ? "+" : "") + off + "c", Math.abs(off) <= 20 && n.wobbleCents <= 18 ? "good" : "fix");
       s.prepend(el("b", n.note)); s.style.animationDelay = i * 0.04 + "s";
+      s.tabIndex = 0; s.setAttribute("role", "button"); s.title = "Hear this note";
+      const hear = () => play(n.start, n.seconds);
+      s.addEventListener("click", hear);
+      s.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), hear()));
       return s;
     }));
     const arc = $("arc");
@@ -196,13 +207,75 @@
   }
 
   function burst() {
-    if (calm) return;
-    for (let i = 0; i < 60; i++) {
-      const s = document.createElement("i");
-      s.style.cssText = `position:fixed;left:50%;top:40%;width:8px;height:12px;z-index:20;pointer-events:none;background:hsl(${Math.random() * 360},90%,65%)`;
-      document.body.append(s);
-      s.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 90}vw,${Math.random() * 60}vh) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: 1300 + Math.random() * 700, easing: "cubic-bezier(.2,.7,.3,1)" }).onfinish = () => s.remove();
-    }
+    if (window.confetti) window.confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ["#f472b6", "#8b5cf6", "#22d3ee", "#fbbf24"], disableForReducedMotion: true });
+  }
+
+  // ---- replay: hear the take while the line follows it ----
+  function stop() {
+    if (!player) return;
+    const p = player;
+    player = null;
+    try { p.stop(); } catch (e) {}
+    $("play").textContent = "Play my take";
+  }
+  function play(from = 0, seconds) {
+    stop();
+    if (!last || !last.buffer) return;
+    const a = audio(), src = a.createBufferSource(), t0 = a.currentTime;
+    const length = seconds || last.buffer.duration - from;
+    src.buffer = last.buffer; src.connect(a.destination); src.start(0, from, length);
+    player = src;
+    $("play").textContent = "Stop";
+    (function frame() {
+      if (player !== src) return;
+      const t = from + (a.currentTime - t0);
+      drawLane(last.trace, Math.min(t, from + length), $("replay"), true);
+      if (t >= from + length) return stop();
+      requestAnimationFrame(frame);
+    })();
+  }
+
+  // ---- drills, stars and range ----
+  const saved = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; } };
+  const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} };
+  function levels() {
+    const have = saved(STARS), next = LEVELS.find(([id]) => !have[id]);
+    $("levels").replaceChildren(...LEVELS.map(([id, name], i) => {
+      const b = el("button", ""), n = Math.min(3, have[id] | 0);
+      b.type = "button"; b.dataset.drill = id;
+      b.setAttribute("aria-pressed", id === drill);
+      b.setAttribute("aria-label", name + ", " + n + " of 3 stars");
+      if (next && next[0] === id) b.classList.add("next");
+      b.append(el("small", "Level " + (i + 1)), el("b", name), el("span", "\u2605".repeat(n) + "\u2606".repeat(3 - n)));
+      return b;
+    }));
+  }
+  function pick(kind) {
+    drill = kind;
+    document.querySelectorAll("[data-drill]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.drill === kind));
+  }
+  // stars need both: on the target notes and sung well
+  function award(kind, hit, score) {
+    const have = saved(STARS), n = C.stars(Math.min(hit, score));
+    if (n > (have[kind] | 0)) { have[kind] = n; keep(STARS, have); levels(); burst(); }
+  }
+  function setRoot(midi) {
+    let o = $("root").querySelector("[data-mine]");
+    if (!o) { o = el("option", ""); o.dataset.mine = "1"; $("root").prepend(o); }
+    o.value = midi; o.textContent = "My range (" + C.noteName(midi) + ")";
+    $("root").value = midi;
+  }
+  function showRange(found) {
+    if (!found) return msg("I need at least two seconds of clear singing to find your range. Try again, closer to the mic.");
+    keep(RANGE, found);
+    setRoot(found.root);
+    rangeLine(found);
+    msg("Range saved. Drills now start on " + C.noteName(found.root) + ".");
+    burst();
+  }
+  function rangeLine(r) {
+    $("myRange").hidden = false;
+    $("myRange").textContent = "Your range today: " + C.noteName(r.low) + " to " + C.noteName(r.high) + " (" + r.semitones + " semitones), closest to " + r.voice + ". A rough guide, not a voice classification.";
   }
 
   // ---- history, this browser only ----
@@ -323,12 +396,25 @@
     if (!calm) requestAnimationFrame(ribbon);
   }
 
-  document.querySelectorAll("[data-drill]").forEach((b) => b.addEventListener("click", () => {
-    if (live || busy) return;
-    drill = b.dataset.drill;
-    document.querySelectorAll("[data-drill]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  $("studio").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-drill]");
+    if (!b || live || busy) return;
+    pick(b.dataset.drill);
+    stop(); $("results").hidden = true;
     drawLane([], 0); msg(HINTS[drill]);
-  }));
+  });
+  $("play").addEventListener("click", () => (player ? stop() : play()));
+  addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.repeat || e.target.closest("input,select,button,a,summary,[role=button],textarea")) return;
+    const box = $("lane").getBoundingClientRect();
+    if (box.top < innerHeight && box.bottom > 0) { e.preventDefault(); record(); }
+  });
+  addEventListener("pointermove", (e) => {
+    const c = e.target.closest && e.target.closest(".card");
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--x", e.clientX - r.left + "px"); c.style.setProperty("--y", e.clientY - r.top + "px");
+  }, { passive: true });
   $("root").addEventListener("change", () => drawLane([], 0));
   $("rec").addEventListener("click", record);
   $("guide").addEventListener("click", playGuide);
@@ -341,14 +427,20 @@
     await handle(f, f.name, true, "free");
   });
   $("share").addEventListener("click", share);
-  $("again").addEventListener("click", () => { $("results").hidden = true; drawLane([], 0); $("studio").scrollIntoView(); msg(HINTS[drill]); });
+  $("again").addEventListener("click", () => { stop(); $("results").hidden = true; drawLane([], 0); $("studio").scrollIntoView(); msg(HINTS[drill]); });
   $("json").addEventListener("click", () => download(new Blob([JSON.stringify(jsonReport(), null, 2)], { type: "application/json" }), "take.json"));
   $("prompt").addEventListener("click", copyPrompt);
-  $("clear").addEventListener("click", () => { try { localStorage.removeItem(KEY); } catch (e) {} progress(); });
+  $("clear").addEventListener("click", () => { try { [KEY, STARS, RANGE].forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+    $("myRange").hidden = true; const o = $("root").querySelector("[data-mine]"); if (o) { o.remove(); $("root").value = 60; }
+    levels(); progress(); drawLane([], 0); });
   addEventListener("resize", () => { drawLane(last ? last.trace : [], last ? last.r.duration_seconds : 0); progress(); if (calm) ribbon(0); });
 
   document.documentElement.classList.add("js");
   const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.08 });
   document.querySelectorAll(".rv").forEach((e) => io.observe(e));
+  levels();
+  const mine = saved(RANGE);
+  if (Number.isFinite(mine.root)) { setRoot(mine.root); rangeLine(mine); }
   drawLane([], 0); progress(); ribbon(0);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
