@@ -30,12 +30,21 @@ def main():
         "--api-key",
         help="API key, defaults to the provider's env var (ANTHROPIC_API_KEY, OPENAI_API_KEY)",
     )
+    parser.add_argument("--notes", help="Text file with your teacher's lesson notes, added to the coaching prompt")
     args = parser.parse_args()
 
     path = Path(args.file)
     if not path.exists():
         print(f"Error: file not found: {args.file}", file=sys.stderr)
         sys.exit(1)
+
+    notes = None
+    if args.notes:
+        try:
+            notes = Path(args.notes).read_text()
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"Error: could not read notes file: {e}", file=sys.stderr)
+            sys.exit(1)
 
     print(f"Analyzing {path.name}...")
 
@@ -65,7 +74,7 @@ def main():
     print("Generating feedback...\n")
 
     try:
-        feedback = generate_feedback(analysis, api_key=api_key, provider=args.provider, model=args.model)
+        feedback = generate_feedback(analysis, api_key=api_key, provider=args.provider, model=args.model, notes=notes)
         print(feedback)
     except Exception as e:
         print(f"Feedback generation failed: {e}", file=sys.stderr)

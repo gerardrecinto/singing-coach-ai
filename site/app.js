@@ -2,10 +2,10 @@
   "use strict";
   const C = window.Coach, $ = (id) => document.getElementById(id);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const KEY = "sc_history", STARS = "sc_stars", RANGE = "sc_range", MAX_SECONDS = 60;
-  const DRILLS = { hold: [0], step: [0, 2, 0, 2, 0], third: [0, 4, 0, 4, 0], five: [0, 2, 4, 5, 7, 5, 4, 2, 0], arp: [0, 4, 7, 12, 7, 4, 0], scale: [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0], leap: [0, 7, 0, 12, 0], free: [], range: [] };
-  const LEVELS = [["hold", "Hold"], ["step", "Steps"], ["third", "Thirds"], ["five", "Five notes"], ["arp", "Arpeggio"], ["scale", "Full scale"], ["leap", "Big leaps"]];
-  const HINTS = { hold: 'Hold one steady "ah" for the whole bar.', five: 'Sing each block on "mee".', arp: 'Jump cleanly between blocks on "no".', free: "Sing anything, unaccompanied. 60 seconds max.", step: 'Step up and back on "noo".', third: 'Skip a note cleanly on "nay".', scale: 'One octave up and down on "mah".', leap: 'Land each jump without sliding, on "hey".', range: 'Slide on "oo" from your lowest note to your highest, twice. 30 seconds max.' };
+  const KEY = "sc_history", STARS = "sc_stars", RANGE = "sc_range", NOTES = "sc_notes", MAX_SECONDS = 60;
+  const DRILLS = { hold: [0], step: [0, 2, 0, 2, 0], down: [7, 5, 4, 2, 0], third: [0, 4, 0, 4, 0], five: [0, 2, 4, 5, 7, 5, 4, 2, 0], arp: [0, 4, 7, 12, 7, 4, 0], scale: [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0], leap: [0, 7, 0, 12, 0], free: [], range: [] };
+  const LEVELS = [["hold", "Hold"], ["step", "Steps"], ["third", "Thirds"], ["down", "Walk down"], ["five", "Five notes"], ["arp", "Arpeggio"], ["scale", "Full scale"], ["leap", "Big leaps"]];
+  const HINTS = { hold: 'Hold one steady "ah" for the whole bar.', five: 'Sing each block on "mee".', arp: 'Jump cleanly between blocks on "no".', free: "Sing anything, unaccompanied. 60 seconds max.", step: 'Step up and back on "noo".', third: 'Skip a note cleanly on "nay".', down: 'Come down on "nah" and keep the last note up to pitch.', scale: 'One octave up and down on "mah".', leap: 'Land each jump without sliding, on "hey".', range: 'Slide on "oo" from your lowest note to your highest, twice. 30 seconds max.' };
   let drill = "hold", ctx = null, live = null, last = null, busy = false, player = null;
 
   const beat = () => (drill === "hold" ? 6 : 0.8);
@@ -113,6 +113,7 @@
     rec.start();
     $("rec").classList.add("on"); $("rec").setAttribute("aria-label", "Stop recording");
     msg(HINTS[drill] + " Tap again to stop.");
+    remind();
     let shown = 0;
     (function frame() {
       if (!live || rec.state !== "recording") return;
@@ -185,7 +186,7 @@
     const rows = [["Steadiness", Math.round(p.stability_score * 100) + " / 100"], ["Off pitch by", Math.round(p.off_pitch_cents) + " cents"], ["Volume evenness", Math.round(r.dynamics.consistency_score * 100) + " / 100"]];
     if (DRILLS[kind].length) rows.unshift(["On the target notes", onTarget(r, targets()) + "%"]);
     $("metrics").replaceChildren(...rows.map(([k, v]) => { const d = el("div", ""); d.append(el("span", k), el("b", v)); return d; }));
-    $("tips").replaceChildren(...C.tips(r).map((t) => el("li", t)));
+    $("tips").replaceChildren(...C.tips(r).map((t) => el("li", t)), ...C.cues(myNotes(), C.topics(r)).map((t) => el("li", "From your lesson notes: " + t, "mine")));
     $("notes").replaceChildren(...r.notes.slice(0, 60).map((n, i) => {
       const off = Math.round(n.offCents), s = el("span", (off > 0 ? "+" : "") + off + "c", Math.abs(off) <= 20 && n.wobbleCents <= 18 ? "good" : "fix");
       s.prepend(el("b", n.note)); s.style.animationDelay = i * 0.04 + "s";
@@ -305,6 +306,22 @@
     recent.forEach((x, i) => { g.beginPath(); g.arc(X(i), Y(x.score), 4, 0, 7); g.fill(); });
   }
 
+  // ---- your lesson notes, this browser only ----
+  const myNotes = () => { try { return localStorage.getItem(NOTES) || ""; } catch (e) { return ""; } };
+  let turn = 0;
+  function remind() {
+    const all = C.lines(myNotes());
+    $("cue").hidden = !all.length;
+    if (all.length) $("cue").textContent = "From your lessons: " + all[turn++ % all.length];
+  }
+  function saveNotes(text) {
+    text = text.slice(0, 20000).trim();
+    try { text ? localStorage.setItem(NOTES, text) : localStorage.removeItem(NOTES); } catch (e) { return ($("noteStatus").textContent = "This browser will not let me save."); }
+    $("lesson").value = text;
+    $("noteStatus").textContent = text ? C.lines(text).length + " cues saved on this device." : "No notes saved.";
+    remind();
+  }
+
   // ---- share card, drawn here so there are no image assets ----
   async function share() {
     const c = document.createElement("canvas"); c.width = c.height = 1080;
@@ -347,7 +364,8 @@
     }
     const py = await pyodide;
     py.globals.set("_report", JSON.stringify(jsonReport()));
-    return py.runPython("feedback.build_prompt(json.loads(_report))");
+    py.globals.set("_notes", myNotes());
+    return py.runPython("feedback.build_prompt(json.loads(_report), _notes)");
   }
   async function copyPrompt() {
     const b = $("prompt");
@@ -427,6 +445,17 @@
     await handle(f, f.name, true, "free");
   });
   $("share").addEventListener("click", share);
+  $("saveNotes").addEventListener("click", () => saveNotes($("lesson").value));
+  $("forgetNotes").addEventListener("click", () => saveNotes(""));
+  $("noteFile").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) saveNotes(await f.text()); });
+  $("keyUp").addEventListener("click", () => {
+    if (live || busy) return;
+    const next = +$("root").value + 1;
+    if (next > 76) return msg("That is high enough for today.");
+    let o = [...$("root").options].find((x) => +x.value === next);
+    if (!o) { o = el("option", C.noteName(next)); o.value = next; $("root").append(o); }
+    $("root").value = next; drawLane([], 0); msg("Up a half step, starting on " + C.noteName(next) + ".");
+  });
   $("again").addEventListener("click", () => { stop(); $("results").hidden = true; drawLane([], 0); $("studio").scrollIntoView(); msg(HINTS[drill]); });
   $("json").addEventListener("click", () => download(new Blob([JSON.stringify(jsonReport(), null, 2)], { type: "application/json" }), "take.json"));
   $("prompt").addEventListener("click", copyPrompt);
@@ -439,6 +468,7 @@
   const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.08 });
   document.querySelectorAll(".rv").forEach((e) => io.observe(e));
   levels();
+  saveNotes(myNotes());
   const mine = saved(RANGE);
   if (Number.isFinite(mine.root)) { setRoot(mine.root); rangeLine(mine); }
   drawLane([], 0); progress(); ribbon(0);

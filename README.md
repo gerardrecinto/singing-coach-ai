@@ -6,7 +6,7 @@
 
 Sing one take and find the note that slips. The web app shows your pitch live, runs short drills, scores the take out of 100 and tells you which note to practice. Your voice stays in the browser.
 
-Also: a range finder, seven levels with stars, replay of your take note by note, and it installs to your home screen and works offline.
+Also: a range finder, eight levels with stars, checks for sliding into notes and sagging, your teacher's notes shown while you practice (kept in your browser), replay of your take note by note, and it installs to your home screen and works offline.
 
 The command line version reads audio files (mp3, wav, flac, m4a) and video (mp4, mov), measures pitch, rhythm and dynamics with librosa, and can ask an AI model to write the coaching.
 
@@ -100,6 +100,9 @@ python singing_coach.py practice_session.mp4
 
 # Raw numbers only: no API call
 python singing_coach.py my_recording.mp3 --no-ai
+
+# Add your teacher's notes to the coaching (they go to the provider you pick)
+python singing_coach.py my_recording.mp3 --notes lessons.txt
 
 # Inline API key
 python singing_coach.py my_recording.mp3 --api-key sk-ant-...

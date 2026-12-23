@@ -82,7 +82,16 @@
     const notes = segment(smooth(midi, Math.round(0.18 / frameSec)), frameSec).map((n) => {
       const body = n.values.slice(trim, n.values.length - trim);
       const center = median(body);
-      return { note: noteName(center), midi: center, start: n.from * frameSec, seconds: n.values.length * frameSec,
+      // attack: where the phrase began compared with where the note settled
+      let k = n.from;
+      while (k > 0 && midi[k - 1] !== null && n.from - k < 0.4 / frameSec) k--;
+      const fromSilence = k === 0 || midi[k - 1] === null;
+      const onset = midi.slice(k, k + 4).filter((m) => m !== null);
+      const scoopCents = fromSilence && onset.length ? (center - median(onset)) * 100 : 0;
+      // drift: last third of the note against the first third
+      const third = Math.max(1, Math.floor(body.length / 3));
+      const driftCents = (median(body.slice(-third)) - median(body.slice(0, third))) * 100;
+      return { note: noteName(center), midi: center, scoopCents, driftCents, start: n.from * frameSec, seconds: n.values.length * frameSec,
         wobbleCents: std(body) * 100, offCents: (center - Math.round(center)) * 100 };
     });
     if (!notes.length) return { notes, stability: null, offCents: null };
@@ -160,6 +169,10 @@
     if (worst.wobbleCents > 18) out.push(`Your ${worst.note} at ${worst.start.toFixed(1)}s moved the most. Hold it alone for 8 seconds on "oo", three times.`);
     if (Math.abs(off.offCents) > 20) out.push(`${off.note} at ${off.start.toFixed(1)}s sat ${Math.abs(Math.round(off.offCents))} cents ${off.offCents > 0 ? "sharp" : "flat"}. Play the note first, hum it, then open to a vowel.`);
     if (r.dynamics.consistency_score < 0.7) out.push("Your volume jumped around. Hiss on one breath for 15 seconds at one level, then sing the phrase the same way.");
+    const scoop = r.notes.find((n) => n.scoopCents > 60);
+    if (scoop) out.push(`You slid up into ${scoop.note} at ${scoop.start.toFixed(1)}s. Hear the note in your head, breathe, then start right on it.`);
+    const sag = r.notes.find((n) => n.seconds > 1 && n.driftCents < -20);
+    if (sag) out.push(`${sag.note} at ${sag.start.toFixed(1)}s sagged ${Math.abs(Math.round(sag.driftCents))} cents by the end. Keep your breath support going until the note stops.`);
     if (!out.length) out.push("Steady and in tune. Move to a harder drill or take this one up a few notes.");
     return out;
   }
@@ -181,7 +194,33 @@
 
   const stars = (percent) => (percent >= 90 ? 3 : percent >= 75 ? 2 : percent >= 55 ? 1 : 0);
 
-  const api = { range, stars, RATE, HOP, hzToMidi, midiToHz, noteName, yin, resample, scoreNotes, analyze, score, tips };
+  // ---- your own lesson notes: pick the lines that match what just happened ----
+  const TOPICS = {
+    slide: /slid|slur|scoop|attack|directly/i, pitch: /flat|sharp|pitch|in tune/i, steady: /waver|wobbl|steady|hold|sustain|drop/i,
+    breath: /breath|support|air\b|diaphragm|stomach|rib/i, volume: /soft|loud|dynamic|crescendo|push|belt/i,
+    open: /jaw|mouth|vowel|palate|palette|throat|nasal|open/i, rhythm: /rhythm|tempo|metronome|bpm|legato|staccato/i,
+  };
+  const lines = (text) => String(text || "").split(/\n+/).map((l) => l.replace(/^[\s\-*\u2022\d.)]+/, "").trim()).filter((l) => l.length > 3 && l[0] !== "#");
+
+  function topics(r) {
+    const out = [];
+    if (r.notes.some((n) => n.scoopCents > 60)) out.push("slide");
+    if (r.notes.some((n) => Math.abs(n.offCents) > 20)) out.push("pitch");
+    if (r.notes.some((n) => n.wobbleCents > 18 || (n.seconds > 1 && n.driftCents < -20))) out.push("steady", "breath");
+    if (r.dynamics.consistency_score < 0.7) out.push("volume", "breath");
+    return [...new Set(out)];
+  }
+
+  function cues(text, wanted, max = 2) {
+    const out = [];
+    for (const t of wanted) {
+      const hit = lines(text).find((l) => TOPICS[t] && TOPICS[t].test(l) && !out.includes(l));
+      if (hit && out.length < max) out.push(hit);
+    }
+    return out;
+  }
+
+  const api = { lines, topics, cues, range, stars, RATE, HOP, hzToMidi, midiToHz, noteName, yin, resample, scoreNotes, analyze, score, tips };
   if (typeof module !== "undefined") module.exports = api;
   else root.Coach = api;
 })(this);
