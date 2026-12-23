@@ -45,6 +45,13 @@ class PitchTests(unittest.TestCase):
         self.assertLess(wobble["stability_score"], steady["stability_score"])
         self.assertGreater(wobble["std_hz"], steady["std_hz"])
 
+    def test_clean_scale_is_not_counted_as_wobble(self):
+        scale = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25]
+        y = np.concatenate([steady_tone(hz, 0.6) for hz in scale])
+        result = analyze.analyze_pitch(y, SR)
+        self.assertGreater(result["stability_score"], 0.9)
+        self.assertAlmostEqual(result["pitch_range_semitones"], 12.0, delta=0.5)
+
     def test_silence_has_no_pitch(self):
         result = analyze.analyze_pitch(np.zeros(3 * SR), SR)
         self.assertIsNone(result["mean_hz"])

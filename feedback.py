@@ -13,20 +13,27 @@ def build_prompt(analysis: dict) -> str:
     rhythm = analysis.get("rhythm", {})
     dynamics = analysis.get("dynamics", {})
 
+    tempo = rhythm.get("tempo_bpm")
+    rhythm_text = (
+        f"- Estimated tempo: {tempo} BPM\n- Rhythm regularity: {rhythm.get('rhythm_regularity')} out of 1.0"
+        if tempo is not None
+        else "- Not measured in this report, so skip the Rhythm section"
+    )
+
     return f"""You are an experienced vocal coach. A student recorded themselves singing and I ran it through audio analysis. Give them honest, specific feedback they can act on.
 
-Recording: {analysis.get("file", "unknown")} — {analysis.get("duration_seconds", 0)} seconds
+Recording: {analysis.get("file", "unknown")}, {analysis.get("duration_seconds", 0)} seconds
 
 Pitch:
 - Voiced frames: {pitch.get("voiced_frames_pct", 0)}% of the recording
 - Average pitch: {pitch.get("mean_hz")} Hz ({pitch.get("mean_note", "unknown")})
 - Stability score: {pitch.get("stability_score")} out of 1.0 (1.0 = rock solid, near 0 = drifting constantly)
 - Pitch range: {pitch.get("pitch_range_semitones")} semitones
-- Pitch wobble (std dev): {pitch.get("std_hz")} Hz
+- Wobble inside held notes: {pitch.get("std_hz")} Hz
+- Average distance from the nearest semitone: {pitch.get("off_pitch_cents")} cents
 
 Rhythm:
-- Estimated tempo: {rhythm.get("tempo_bpm")} BPM
-- Rhythm regularity: {rhythm.get("rhythm_regularity")} out of 1.0
+{rhythm_text}
 
 Dynamics:
 - Average level: {dynamics.get("mean_db")} dB
