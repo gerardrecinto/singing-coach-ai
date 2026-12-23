@@ -6,6 +6,8 @@
 
 Sing one take and find the note that slips. The web app shows your pitch live, runs short drills, scores the take out of 100 and tells you which note to practice. Your voice stays in the browser.
 
+Also: a range finder, seven levels with stars, replay of your take note by note, and it installs to your home screen and works offline.
+
 The command line version reads audio files (mp3, wav, flac, m4a) and video (mp4, mov), measures pitch, rhythm and dynamics with librosa, and can ask an AI model to write the coaching.
 
 ![Python](https://img.shields.io/badge/Python-3.11%E2%80%933.13-blue?logo=python&logoColor=white)
@@ -148,7 +150,7 @@ Coaching feedback from Claude (same recording):
 ```bash
 pip install -r requirements-dev.txt && pytest -q
 node --test tests/js/*.test.js
-mkdir -p _site/py && cp site/* _site/ && cp feedback.py _site/py/ && python3 -m http.server -d _site 8000
+mkdir -p _site/py && cp -r site/. _site/ && cp feedback.py _site/py/ && python3 -m http.server -d _site 8000
 ```
 
 ---

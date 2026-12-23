@@ -164,7 +164,24 @@
     return out;
   }
 
-  const api = { RATE, HOP, hzToMidi, midiToHz, noteName, yin, resample, scoreNotes, analyze, score, tips };
+  // rough comfortable spans used to name the closest choir range
+  const VOICES = [["bass", 52], ["baritone", 57], ["tenor", 60], ["alto", 65], ["mezzo-soprano", 69], ["soprano", 72]];
+
+  // low and high from the pitch track, trimming 3% at each end so one squeak or octave slip does not count
+  function range(midi) {
+    const v = midi.filter((m) => m !== null).sort((a, b) => a - b);
+    if (v.length * (HOP / RATE) < 1.5) return null;
+    const low = Math.round(v[Math.floor(v.length * 0.03)]), high = Math.round(v[Math.floor(v.length * 0.97)]);
+    const mid = (low + high) / 2;
+    const voice = VOICES.reduce((a, b) => (Math.abs(b[1] - mid) < Math.abs(a[1] - mid) ? b : a))[0];
+    // start drills a few notes above the bottom, keeping an octave of room under the top when there is one
+    const root = Math.max(low, Math.min(low + 4, high - 12));
+    return { low, high, semitones: high - low, voice, root };
+  }
+
+  const stars = (percent) => (percent >= 90 ? 3 : percent >= 75 ? 2 : percent >= 55 ? 1 : 0);
+
+  const api = { range, stars, RATE, HOP, hzToMidi, midiToHz, noteName, yin, resample, scoreNotes, analyze, score, tips };
   if (typeof module !== "undefined") module.exports = api;
   else root.Coach = api;
 })(this);
